@@ -37,3 +37,35 @@ I chose a rules-based classifier with an optional Qwen 2.5 3B fallback through O
 - OpenAI function calling guide: https://platform.openai.com/docs/guides/function-calling
 - Python `re` and `datetime` standard-library documentation
 - Ollama OpenAI-compatible API documentation: https://github.com/ollama/ollama/blob/main/docs/openai.md
+
+## Project Flow
+
+```mermaid
+flowchart TD
+    Customer[Customer message] --> Agent[Support agent handle]
+    Agent --> Rules[Python intent and amount rules]
+    Agent -->|Ambiguous text only| Qwen[Qwen 2.5 3B through Ollama]
+    Qwen --> Routing[Tool routing suggestion]
+    Rules --> Routing
+
+    Routing --> Track[track_delivery]
+    Routing --> Lookup[lookup_order]
+    Routing --> Human[handoff_to_human]
+
+    Track --> Data[Generated order data]
+    Lookup --> Data
+    Data --> Reply[Delivery or policy reply]
+
+    Routing --> RefundCheck{Refund policy check}
+    RefundCheck -->|Outside policy or suspicious| Human
+    RefundCheck -->|In policy| Approval{Human approval}
+    Approval -->|Rejected| NoRefund[No money moved]
+    Approval -->|Approved| Refund[request_refund exact order and amount]
+
+    Human --> Reply
+    NoRefund --> Reply
+    Refund --> Reply
+```
+
+The model can help classify ambiguous text, but Python owns all tool execution, refund policy, and approval decisions.
+
